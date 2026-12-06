@@ -61,9 +61,9 @@ def check():
         )
         return jsonify(feedback=resp.choices[0].message.content)
     except APITimeoutError:
-        return jsonify(error="OpenRouter 回應逾時，請再試一次。"), 504
+        return jsonify(error="AI 回應逾時，請再試一次。"), 504
     except APIError as e:
-        return jsonify(error=f"OpenRouter 錯誤：{getattr(e, 'message', e)}"), 502
+        return jsonify(error=f"AI 服務錯誤：{getattr(e, 'message', e)}"), 502
 
 
 if __name__ == "__main__":
