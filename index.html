@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python 互動教學</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Python 互動教學</h1>
+  <nav id="steps" aria-label="課程進度"></nav>
+  <span id="score" class="score"></span>
+</header>
+
+<main class="stage">
+  <section class="slide" aria-live="polite">
+    <h2 id="s-title"></h2>
+    <div id="s-body"></div>
+  </section>
+
+  <section class="lab">
+    <div class="task">
+      <strong>題目</strong>
+      <p id="t-text"></p>
+      <p class="expect">預期輸出：<code id="t-expect"></code></p>
+    </div>
+    <div id="tabs" class="tabs"></div>
+    <div class="editor">
+      <pre id="hl" aria-hidden="true"></pre>
+      <textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="在這裡寫 Python"></textarea>
+    </div>
+    <div class="row">
+      <button id="run" class="primary">執行並檢查</button>
+      <button id="hint">看提示</button>
+      <button id="reset" class="quiet">重設</button>
+      <button id="solution" class="quiet">看解答</button>
+      <button id="ai" class="ai">請 AI 檢查</button>
+    </div>
+    <p id="hint-box" class="hint" hidden></p>
+    <div id="sol-box" class="feedback" hidden></div>
+    <div id="result" class="result" hidden></div>
+    <div id="feedback" class="feedback" hidden></div>
+  </section>
+</main>
+
+<footer class="bottom">
+  <button id="prev">上一課</button>
+  <span id="pos"></span>
+  <button id="next" class="primary">下一課</button>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="config.js"></script>
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
