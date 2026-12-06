@@ -1,131 +1,132 @@
-// ---------- 課程內容 ----------
-const LESSONS = [
-  {
-    title: "第一課：用 print 說話",
-    body: `<p><code>print()</code> 會把括號裡的內容顯示在畫面上。文字要用引號包起來。</p>
-<pre><code>print("哈囉")
-print("1 + 1 =", 2)</code></pre>
-<p>引號可以用 <code>"</code> 或 <code>'</code>，但前後要一樣。</p>`,
-    task: "請印出：你好，Python!",
-    expected: "你好，Python!",
-    starter: "# 在這裡寫程式\n",
-    hint: "print(\"...\")，括號裡放要顯示的文字。",
-  },
-  {
-    title: "第二課：變數",
-    body: `<p>變數是替資料取的名字，用 <code>=</code> 放進去。</p>
-<pre><code>name = "小美"
-age = 10
-print(name, "今年", age, "歲")</code></pre>
-<p>想把變數塞進句子，可以用 f-string：<code>f"我是{name}"</code>。</p>`,
-    task: "建立變數 name 是「小明」、age 是 12，然後印出：小明 今年 12 歲",
-    expected: "小明 今年 12 歲",
-    starter: "name = \nage = \n",
-    hint: "print(name, \"今年\", age, \"歲\") 會自動在每個項目中間加空格。",
-  },
-  {
-    title: "第三課：數字運算",
-    body: `<p>Python 可以直接當計算機：<code>+ - * /</code>，次方是 <code>**</code>，整除是 <code>//</code>，餘數是 <code>%</code>。</p>
-<pre><code>a = 7
-print(a * 3)     # 21
-print(a // 2)    # 3
-print(a % 2)     # 1</code></pre>`,
-    task: "price 是 50、qty 是 3，印出總價 price * qty。",
-    expected: "150",
-    starter: "price = 50\nqty = 3\n",
-    hint: "print(price * qty)",
-  },
-  {
-    title: "第四課：if 判斷",
-    body: `<p>用 <code>if</code> 讓程式做選擇。冒號後面要<strong>縮排</strong>（4 個空格）。</p>
-<pre><code>if score &gt;= 90:
-    print("優秀")
-elif score &gt;= 60:
-    print("及格")
-else:
-    print("加油")</code></pre>`,
-    task: "score 是 75。如果 score 大於等於 60 印出「及格」，否則印出「不及格」。",
-    expected: "及格",
-    starter: "score = 75\n",
-    hint: "if score >= 60:\n    print(\"及格\")\nelse:\n    ...",
-  },
-  {
-    title: "第五課：for 迴圈",
-    body: `<p><code>for</code> 可以重複做事。<code>range(1, 4)</code> 會產生 1、2、3（不含 4）。</p>
-<pre><code>for i in range(1, 4):
-    print("第", i, "次")</code></pre>`,
-    task: "用 for 迴圈印出 1 到 5，每個數字一行。",
-    expected: "1\n2\n3\n4\n5",
-    starter: "",
-    hint: "range(1, 6) 才會包含 5。",
-  },
-  {
-    title: "第六課：函式",
-    body: `<p>函式是可重複使用的小工具：用 <code>def</code> 定義，用 <code>return</code> 把結果交回來。</p>
-<pre><code>def double(x):
-    return x * 2
-
-print(double(4))  # 8</code></pre>`,
-    task: "寫一個函式 add(a, b) 回傳兩數相加，然後印出 add(3, 4)。",
-    expected: "7",
-    starter: "def add(a, b):\n    \n\n",
-    hint: "def 那一行最後要有冒號，return 要縮排。",
-  },
-];
-
-// ---------- 狀態 ----------
+// 需要 lessons.js（提供 LESSONS）
 const $ = (id) => document.getElementById(id);
-const state = { i: 0, done: new Set(), saved: {}, last: { output: "", error: "" } };
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const state = { i: 0, t: 0, done: new Set(), saved: {}, last: { output: "", error: "" } };
 let pyodide = null;
+const key = (i = state.i, t = state.t) => `${i}-${t}`;
+const task = () => LESSONS[state.i].tasks[state.t];
+const TOTAL = LESSONS.reduce((n, l) => n + l.tasks.length, 0);
+
+// ---------- Python 語法上色 ----------
+const KW = new Set("and as assert break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+const CONST = new Set(["True", "False", "None"]);
+const BUILTIN = new Set("print len range int float str list dict set tuple input type sum min max abs round sorted enumerate zip bool".split(" "));
+const TOKEN = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|[fFrRbB]{0,2}"(?:\\.|[^"\\\n])*"?|[fFrRbB]{0,2}'(?:\\.|[^'\\\n])*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)|(@\w+)/g;
+
+function highlight(src) {
+  const re = new RegExp(TOKEN.source, "g");
+  let out = "", last = 0, m;
+  const span = (c, t) => `<span class="${c}">${t}</span>`;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    last = re.lastIndex;
+    const t = m[0];
+    if (m[1]) out += span("c", esc(t));
+    else if (m[2]) {
+      let h = esc(t);
+      if (/^[fF]/.test(t)) h = h.replace(/\{[^{}]*\}/g, (x) => span("i", x));
+      out += span("s", h);
+    } else if (m[3]) out += span("n", t);
+    else if (m[4]) {
+      const next = src[re.lastIndex];
+      if (KW.has(t) || CONST.has(t)) out += span("k", t);
+      else if (/\bdef\s+$/.test(src.slice(0, m.index))) out += span("f", t);
+      else if (BUILTIN.has(t) && next === "(") out += span("b", t);
+      else if (next === "(") out += span("fn", t);
+      else out += t;
+    } else out += span("d", t);
+  }
+  return out + esc(src.slice(last));
+}
+
+// ---------- 編輯器（textarea 疊在上色的 pre 上） ----------
+function syncEditor() {
+  const ta = $("code"), hl = $("hl");
+  hl.innerHTML = highlight(ta.value) + "\n ";
+  hl.scrollTop = ta.scrollTop;
+  hl.scrollLeft = ta.scrollLeft;
+}
+$("code").addEventListener("input", syncEditor);
+$("code").addEventListener("scroll", () => { $("hl").scrollTop = $("code").scrollTop; $("hl").scrollLeft = $("code").scrollLeft; });
+$("code").addEventListener("keydown", (e) => {
+  const t = e.target, s = t.selectionStart;
+  if (e.key === "Tab") {
+    e.preventDefault();
+    t.setRangeText("    ", s, t.selectionEnd, "end");
+    syncEditor();
+  } else if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+    // 自動縮排：沿用上一行縮排，遇到冒號再多 4 格
+    const line = t.value.slice(0, s).split("\n").pop();
+    const indent = line.match(/^ */)[0] + (/:\s*$/.test(line) ? "    " : "");
+    e.preventDefault();
+    t.setRangeText("\n" + indent, s, t.selectionEnd, "end");
+    syncEditor();
+  } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    onRun();
+  }
+});
 
 // ---------- 畫面 ----------
-function render() {
-  const L = LESSONS[state.i];
-  $("s-title").textContent = L.title;
-  $("s-body").innerHTML = L.body;
-  $("t-text").textContent = L.task;
-  $("t-expect").textContent = L.expected.replace(/\n/g, " ⏎ ");
-  $("code").value = state.saved[state.i] ?? L.starter;
-  $("pos").textContent = `${state.i + 1} / ${LESSONS.length}`;
-  $("prev").disabled = state.i === 0;
-  $("next").disabled = state.i === LESSONS.length - 1;
-  for (const id of ["hint-box", "result", "feedback", "ai"]) $(id).hidden = true;
-  state.last = { output: "", error: "" };
-  const nav = $("steps");
-  nav.innerHTML = "";
-  LESSONS.forEach((_, n) => {
-    const b = document.createElement("button");
-    b.textContent = n + 1;
-    b.setAttribute("aria-label", `第 ${n + 1} 課`);
-    b.className = n === state.i ? "cur" : state.done.has(n) ? "done" : "";
-    b.onclick = () => go(n);
-    nav.appendChild(b);
-  });
-}
-
-function go(n) {
-  state.saved[state.i] = $("code").value;
-  state.i = Math.max(0, Math.min(LESSONS.length - 1, n));
-  render();
-}
-
 function show(id, cls, html) {
   const el = $(id);
   el.hidden = false;
-  if (cls) el.className = "result " + cls;
+  if (cls !== null) el.className = "result " + cls;
   el.innerHTML = html;
 }
 
-const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function renderNav() {
+  const nav = $("steps");
+  nav.innerHTML = "";
+  LESSONS.forEach((L, n) => {
+    const all = L.tasks.every((_, t) => state.done.has(key(n, t)));
+    const b = document.createElement("button");
+    b.textContent = n + 1;
+    b.title = L.title;
+    b.setAttribute("aria-label", `第 ${n + 1} 課：${L.title}`);
+    b.className = n === state.i ? "cur" : all ? "done" : "";
+    b.onclick = () => go(n, 0);
+    nav.appendChild(b);
+  });
+  $("score").textContent = `已完成 ${state.done.size} / ${TOTAL} 題`;
+}
 
-// 簡單的 markdown：只處理 ```code``` 與 `inline`
-function mdLite(text) {
-  return text
-    .split(/```(?:python)?\n?([\s\S]*?)```/)
-    .map((part, k) =>
-      k % 2 ? `<pre><code>${esc(part.trim())}</code></pre>`
-        : esc(part).split(/\n{2,}/).map((p) => `<p>${p.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>")}</p>`).join(""))
-    .join("");
+function renderTabs() {
+  const box = $("tabs");
+  box.innerHTML = "";
+  LESSONS[state.i].tasks.forEach((_, t) => {
+    const b = document.createElement("button");
+    b.textContent = `第 ${t + 1} 題`;
+    b.className = "tab" + (t === state.t ? " cur" : "") + (state.done.has(key(state.i, t)) ? " ok" : "");
+    b.onclick = () => go(state.i, t);
+    box.appendChild(b);
+  });
+}
+
+function render() {
+  const L = LESSONS[state.i], T = task();
+  $("s-title").textContent = `第 ${state.i + 1} 課　${L.title}`;
+  $("s-body").innerHTML = L.body;
+  document.querySelectorAll("#s-body pre.py").forEach((p) => (p.innerHTML = highlight(p.textContent)));
+  $("t-text").textContent = T.q;
+  $("t-expect").textContent = T.expected;
+  $("code").value = state.saved[key()] ?? T.starter;
+  syncEditor();
+  $("pos").textContent = `第 ${state.i + 1} / ${LESSONS.length} 課`;
+  $("prev").disabled = state.i === 0;
+  $("next").disabled = state.i === LESSONS.length - 1;
+  for (const id of ["hint-box", "sol-box", "result", "feedback"]) $(id).hidden = true;
+  state.last = { output: "", error: "" };
+  renderNav();
+  renderTabs();
+}
+
+function go(i, t = 0) {
+  state.saved[key()] = $("code").value;
+  state.i = Math.max(0, Math.min(LESSONS.length - 1, i));
+  state.t = t;
+  render();
+  $("s-title").scrollIntoView({ block: "nearest" });
 }
 
 // ---------- 在瀏覽器執行 Python（Pyodide） ----------
@@ -138,13 +139,11 @@ async function runPython(code) {
     await pyodide.runPythonAsync(code);
     return { output: out.join("\n"), error: "" };
   } catch (e) {
-    const lines = String(e.message).trim().split("\n");
-    return { output: out.join("\n"), error: lines.slice(-4).join("\n") };
+    return { output: out.join("\n"), error: String(e.message).trim().split("\n").slice(-4).join("\n") };
   }
 }
 
 async function onRun() {
-  const L = LESSONS[state.i];
   const btn = $("run");
   btn.disabled = true;
   btn.textContent = "執行中…";
@@ -154,16 +153,14 @@ async function onRun() {
     state.last = { output, error };
     const norm = (s) => s.trim().replace(/\r/g, "");
     if (error) {
-      show("result", "bad", `<strong>程式出錯了</strong><pre>${esc(error)}</pre>`);
-      $("ai").hidden = false;
-    } else if (norm(output) === norm(L.expected)) {
-      state.done.add(state.i);
+      show("result", "bad", `<strong>程式出錯了</strong><pre>${esc(error)}</pre><p>按「請 AI 檢查」看看哪裡要修正。</p>`);
+    } else if (norm(output) === norm(task().expected)) {
+      state.done.add(key());
       show("result", "ok", `<strong>答對了！</strong><pre>${esc(output)}</pre>`);
-      $("ai").hidden = true;
-      render_keep();
+      renderNav();
+      renderTabs();
     } else {
       show("result", "bad", `<strong>可以執行，但輸出和預期不同</strong><pre>${esc(output || "(沒有輸出)")}</pre>`);
-      $("ai").hidden = false;
     }
   } catch (e) {
     show("result", "bad", `<strong>無法載入 Python 執行環境</strong><pre>${esc(String(e))}\n請確認網路可連到 cdn.jsdelivr.net。</pre>`);
@@ -173,36 +170,41 @@ async function onRun() {
   }
 }
 
-// 答對後只更新進度圓點，不清掉結果區
-function render_keep() {
-  [...$("steps").children].forEach((b, n) => {
-    b.className = n === state.i ? "cur" : state.done.has(n) ? "done" : "";
-  });
+// ---------- 請 AI 檢查（透過本機後端 → OpenRouter） ----------
+function mdLite(text) {
+  return text
+    .split(/```(?:python)?\n?([\s\S]*?)```/)
+    .map((part, k) =>
+      k % 2
+        ? `<pre>${highlight(part.trim())}</pre>`
+        : esc(part).split(/\n{2,}/).filter((p) => p.trim()).map((p) =>
+            `<p>${p.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>")}</p>`).join(""))
+    .join("");
 }
 
-// ---------- 請 GPT-4o（透過本機後端 → OpenRouter） ----------
 async function onAI() {
-  const L = LESSONS[state.i];
   const btn = $("ai");
   btn.disabled = true;
-  btn.textContent = "GPT-4o 思考中…";
+  btn.textContent = "AI 檢查中…";
   try {
+    // 還沒執行過就先跑一次，讓 AI 看到真實的輸出與錯誤
+    if (!state.last.output && !state.last.error) state.last = await runPython($("code").value);
     const res = await fetch("/api/check", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        task: L.task, expected: L.expected, code: $("code").value,
+        task: task().q, expected: task().expected, code: $("code").value,
         output: state.last.output, error: state.last.error,
       }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `伺服器錯誤 (${res.status})`);
-    show("feedback", "", mdLite(data.feedback));
+    show("feedback", null, mdLite(data.feedback));
   } catch (e) {
-    show("feedback", "", `<p><strong>問 GPT-4o 失敗：</strong>${esc(e.message)}</p>`);
+    show("feedback", null, `<p><strong>AI 檢查失敗：</strong>${esc(e.message)}</p>`);
   } finally {
     btn.disabled = false;
-    btn.textContent = "請 GPT-4o 幫我看";
+    btn.textContent = "請 AI 檢查";
   }
 }
 
@@ -211,16 +213,10 @@ $("run").onclick = onRun;
 $("ai").onclick = onAI;
 $("prev").onclick = () => go(state.i - 1);
 $("next").onclick = () => go(state.i + 1);
-$("reset").onclick = () => { delete state.saved[state.i]; $("code").value = LESSONS[state.i].starter; };
-$("hint").onclick = () => show("hint-box", "", "提示：" + esc(LESSONS[state.i].hint).replace(/\n/g, "<br>"));
-$("code").addEventListener("keydown", (e) => {
-  if (e.key === "Tab") {
-    e.preventDefault();
-    const t = e.target, s = t.selectionStart;
-    t.value = t.value.slice(0, s) + "    " + t.value.slice(t.selectionEnd);
-    t.selectionStart = t.selectionEnd = s + 4;
-  } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-    onRun();
-  }
-});
+$("reset").onclick = () => { delete state.saved[key()]; $("code").value = task().starter; syncEditor(); };
+$("hint").onclick = () => show("hint-box", null, "提示：" + esc(task().hint).replace(/\n/g, "<br>"));
+$("solution").onclick = () => {
+  if (!confirm("先自己試試看再看解答比較有收穫，確定要看嗎？")) return;
+  show("sol-box", null, `<strong>參考解答</strong><pre>${highlight(task().solution)}</pre>`);
+};
 render();
