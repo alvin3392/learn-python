@@ -12,6 +12,7 @@
 <header class="top">
   <h1>Python 互動教學</h1>
   <nav id="steps" aria-label="課程進度"></nav>
+  <span id="score" class="score"></span>
 </header>
 
 <main class="stage">
@@ -26,14 +27,20 @@
       <p id="t-text"></p>
       <p class="expect">預期輸出：<code id="t-expect"></code></p>
     </div>
-    <textarea id="code" spellcheck="false" aria-label="在這裡寫 Python"></textarea>
+    <div id="tabs" class="tabs"></div>
+    <div class="editor">
+      <pre id="hl" aria-hidden="true"></pre>
+      <textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="在這裡寫 Python"></textarea>
+    </div>
     <div class="row">
       <button id="run" class="primary">執行並檢查</button>
       <button id="hint">看提示</button>
       <button id="reset" class="quiet">重設</button>
-      <button id="ai" class="ai" hidden>請 GPT-4o 幫我看</button>
+      <button id="solution" class="quiet">看解答</button>
+      <button id="ai" class="ai">請 AI 檢查</button>
     </div>
     <p id="hint-box" class="hint" hidden></p>
+    <div id="sol-box" class="feedback" hidden></div>
     <div id="result" class="result" hidden></div>
     <div id="feedback" class="feedback" hidden></div>
   </section>
@@ -46,6 +53,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="lessons.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
